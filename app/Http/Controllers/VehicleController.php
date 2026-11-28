@@ -7,6 +7,7 @@ use App\Http\Requests\StoreVehicleRequest;
 use App\Http\Requests\UpdateVehicleRequest;
 use App\Models\Vehicle;
 use App\Models\VehicleCategory;
+use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +15,10 @@ use Illuminate\View\View;
 
 class VehicleController extends Controller
 {
+    public function __construct(
+        private readonly AuditService $auditService,
+    ) {}
+
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', Vehicle::class);
@@ -58,7 +63,21 @@ class VehicleController extends Controller
         $data = $request->validated();
         $data['plate_number'] = strtoupper($data['plate_number']);
 
-        Vehicle::query()->create($data);
+        $vehicle = Vehicle::query()->create($data);
+
+        $this->auditService->log(
+            $request->user(),
+            'vehicle.created',
+            'Vehicle',
+            $vehicle->id,
+            null,
+            [
+                'plate_number' => $vehicle->plate_number,
+                'status' => $vehicle->status,
+                'odometer_km' => (int) $vehicle->odometer_km,
+                'daily_rate' => (float) $vehicle->daily_rate,
+            ],
+        );
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle added to fleet.');
     }
@@ -88,6 +107,13 @@ class VehicleController extends Controller
         $data = $request->validated();
         $data['plate_number'] = strtoupper($data['plate_number']);
 
+        $oldValues = [
+            'plate_number' => $vehicle->plate_number,
+            'status' => $vehicle->status,
+            'odometer_km' => (int) $vehicle->odometer_km,
+            'daily_rate' => (float) $vehicle->daily_rate,
+        ];
+
         try {
             $vehicle->updateOdometer((int) $data['odometer_km']);
 
@@ -113,10 +139,25 @@ class VehicleController extends Controller
         ]);
         $vehicle->save();
 
+        $action = $oldValues['status'] !== $vehicle->status ? 'vehicle.status_changed' : 'vehicle.updated';
+        $this->auditService->log(
+            $request->user(),
+            $action,
+            'Vehicle',
+            $vehicle->id,
+            $oldValues,
+            [
+                'plate_number' => $vehicle->plate_number,
+                'status' => $vehicle->status,
+                'odometer_km' => (int) $vehicle->odometer_km,
+                'daily_rate' => (float) $vehicle->daily_rate,
+            ],
+        );
+
         return redirect()->route('vehicles.index')->with('success', 'Vehicle details updated.');
     }
 
-    public function destroy(Vehicle $vehicle): RedirectResponse
+    public function destroy(Request $request, Vehicle $vehicle): RedirectResponse
     {
         Gate::authorize('delete', $vehicle);
 
@@ -125,7 +166,22 @@ class VehicleController extends Controller
                 ->with('error', 'Cannot delete a vehicle that is currently rented.');
         }
 
+        $oldValues = [
+            'plate_number' => $vehicle->plate_number,
+            'status' => $vehicle->status,
+        ];
+        $vehicleId = $vehicle->id;
+
         $vehicle->delete();
+
+        $this->auditService->log(
+            $request->user(),
+            'vehicle.deleted',
+            'Vehicle',
+            $vehicleId,
+            $oldValues,
+            null,
+        );
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle deleted from fleet.');
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\Payment;
 use App\Models\RentalContract;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -23,6 +24,7 @@ class DashboardController extends Controller
             'total_customers' => Customer::query()->count(),
             'active_rentals' => RentalContract::query()->where('status', RentalContract::STATUS_ACTIVE)->count(),
             'pending_rentals' => RentalContract::query()->where('status', RentalContract::STATUS_PENDING)->count(),
+            'total_revenue' => (float) Payment::query()->where('status', Payment::STATUS_PAID)->sum('amount'),
             'daily_fleet_potential' => (float) Vehicle::query()
                 ->where('status', Vehicle::STATUS_AVAILABLE)
                 ->sum('daily_rate'),
