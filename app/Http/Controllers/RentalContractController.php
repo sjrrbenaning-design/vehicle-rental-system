@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Exceptions\DomainRuleException;
+use App\Http\Requests\ProcessReturnRequest;
 use App\Http\Requests\StoreRentalContractRequest;
 use App\Models\Customer;
 use App\Models\RentalContract;
 use App\Models\Vehicle;
+use App\Services\PaymentService;
 use App\Services\RentalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +19,7 @@ class RentalContractController extends Controller
 {
     public function __construct(
         private readonly RentalService $rentalService,
+        private readonly PaymentService $paymentService,
     ) {}
 
     public function index(Request $request): View
@@ -78,9 +81,20 @@ class RentalContractController extends Controller
     {
         Gate::authorize('view', $rental);
 
-        $rental->load(['customer', 'vehicle.category', 'processedBy']);
+        $rental->load([
+            'customer',
+            'vehicle.category',
+            'processedBy',
+            'returnInspection.inspectedBy',
+            'payments' => fn ($query) => $query->with('recordedBy')->latest('paid_at'),
+        ]);
 
-        return view('rentals.show', ['contract' => $rental]);
+        $paymentMethods = $this->paymentService->getAvailableMethods();
+
+        return view('rentals.show', [
+            'contract' => $rental,
+            'paymentMethods' => $paymentMethods,
+        ]);
     }
 
     public function checkout(Request $request, RentalContract $rental): RedirectResponse
@@ -103,6 +117,29 @@ class RentalContractController extends Controller
 
         return redirect()->route('rentals.show', $contract)
             ->with('success', sprintf('Vehicle %s checked out under contract %s.', $contract->vehicle->plate_number, $contract->contract_code));
+    }
+
+    public function processReturn(ProcessReturnRequest $request, RentalContract $rental): RedirectResponse
+    {
+        Gate::authorize('processReturn', $rental);
+
+        try {
+            $inspection = $this->rentalService->processReturn($rental, $request->validated(), $request->user());
+        } catch (DomainRuleException $e) {
+            return redirect()->route('rentals.show', $rental)->withInput()->with('error', $e->getMessage());
+        }
+
+        $vehicleStatus = $inspection->requiresMaintenance() ? 'maintenance' : 'available';
+
+        return redirect()->route('rentals.show', $rental)
+            ->with(
+                'success',
+                sprintf(
+                    'Vehicle returned and inspected. Total penalty: PHP %.2f. Vehicle marked as %s.',
+                    $inspection->calculateTotalPenalty(),
+                    $vehicleStatus,
+                )
+            );
     }
 
     public function cancel(Request $request, RentalContract $rental): RedirectResponse

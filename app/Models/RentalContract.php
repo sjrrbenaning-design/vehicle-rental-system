@@ -8,6 +8,8 @@ use Database\Factories\RentalContractFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -90,6 +92,22 @@ class RentalContract extends Model
     public function processedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'processed_by_user_id');
+    }
+
+    /**
+     * @return HasOne<ReturnInspection, $this>
+     */
+    public function returnInspection(): HasOne
+    {
+        return $this->hasOne(ReturnInspection::class, 'rental_contract_id');
+    }
+
+    /**
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'rental_contract_id');
     }
 
     public function activate(int $pickupOdometer): void

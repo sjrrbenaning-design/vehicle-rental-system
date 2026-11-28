@@ -22,6 +22,9 @@
         <a href="{{ route('reports.fleet-utilization') }}" class="ti-btn ti-btn-outline-primary">
             <i class="ri-bar-chart-grouped-line me-1"></i> Fleet Report
         </a>
+        <a href="{{ route('reports.revenue') }}" class="ti-btn ti-btn-outline-primary">
+            <i class="ri-money-dollar-box-line me-1"></i> Revenue Report
+        </a>
     </div>
 </div>
 
@@ -99,6 +102,28 @@
                 </div>
                 <div class="mt-2 text-xs text-textmuted">
                     {{ $metrics['active_users'] }} active users &middot; Role: <strong class="uppercase">{{ auth()->user()?->role }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Total Revenue stat (Member 3 — Payment system) --}}
+<div class="grid grid-cols-12 gap-x-6 mt-2">
+    <div class="xxl:col-span-4 md:col-span-6 col-span-12">
+        <div class="box border-l-4 border-success">
+            <div class="box-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="font-medium mb-1 text-textmuted">Total Revenue Collected</p>
+                        <h4 class="mb-0 font-semibold text-success">PHP {{ number_format($metrics['total_revenue'], 2) }}</h4>
+                    </div>
+                    <div class="avatar !h-[2.75rem] !w-[2.75rem] rounded-md bg-success/10 text-success flex items-center justify-center">
+                        <i class="ri-money-dollar-box-line text-xl"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-textmuted">
+                    Settled payments &middot; <a href="{{ route('reports.revenue') }}" class="text-primary underline">View Revenue Report</a>
                 </div>
             </div>
         </div>

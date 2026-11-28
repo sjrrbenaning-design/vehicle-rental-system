@@ -6,6 +6,7 @@ use App\Domain\Exceptions\DomainRuleException;
 use App\Domain\Pricing\RatePolicyFactory;
 use App\Models\Customer;
 use App\Models\RentalContract;
+use App\Models\ReturnInspection;
 use App\Models\User;
 use App\Models\Vehicle;
 use Carbon\Carbon;
@@ -15,12 +16,13 @@ use Illuminate\Support\Str;
 
 /**
  * Orchestrates rental contract creation, pricing resolution, vehicle checkout,
- * and controlled cancellation inside database transactions.
+ * return inspection with penalty computation, and controlled cancellation inside transactions.
  */
 class RentalService
 {
     public function __construct(
         private readonly RatePolicyFactory $ratePolicyFactory,
+        private readonly AuditService $auditService,
     ) {}
 
     public function calculateRentalDays(CarbonInterface $startDate, CarbonInterface $expectedReturnDate): int
@@ -97,7 +99,7 @@ class RentalService
             $discount = $policy->calculateDiscount();
             $total = $policy->calculateTotal();
 
-            return RentalContract::query()->create([
+            $contract = RentalContract::query()->create([
                 'contract_code' => $this->generateContractCode(),
                 'customer_id' => $lockedCustomer->id,
                 'vehicle_id' => $lockedVehicle->id,
@@ -112,6 +114,24 @@ class RentalService
                 'total_amount' => $total,
                 'status' => RentalContract::STATUS_PENDING,
             ]);
+
+            $this->auditService->log(
+                $actor,
+                'contract.created',
+                'RentalContract',
+                $contract->id,
+                null,
+                [
+                    'contract_code' => $contract->contract_code,
+                    'customer_id' => $lockedCustomer->id,
+                    'vehicle_id' => $lockedVehicle->id,
+                    'rate_policy_type' => $contract->rate_policy_type,
+                    'total_amount' => (float) $contract->total_amount,
+                    'status' => $contract->status,
+                ],
+            );
+
+            return $contract;
         });
     }
 
@@ -134,6 +154,10 @@ class RentalService
                 throw new DomainRuleException($ineligibilityReason);
             }
 
+            $oldContractStatus = $lockedContract->status;
+            $oldVehicleStatus = $lockedVehicle->status;
+            $oldOdometer = (int) $lockedVehicle->odometer_km;
+
             if ($pickupOdometer !== null) {
                 $lockedVehicle->updateOdometer($pickupOdometer);
             }
@@ -144,7 +168,191 @@ class RentalService
             $lockedVehicle->save();
             $lockedContract->save();
 
+            $this->auditService->log(
+                $actor,
+                'contract.checked_out',
+                'RentalContract',
+                $lockedContract->id,
+                ['status' => $oldContractStatus],
+                [
+                    'contract_code' => $lockedContract->contract_code,
+                    'status' => $lockedContract->status,
+                    'pickup_odometer_km' => (int) $lockedContract->pickup_odometer_km,
+                ],
+            );
+
+            $this->auditService->log(
+                $actor,
+                'vehicle.status_changed',
+                'Vehicle',
+                $lockedVehicle->id,
+                ['status' => $oldVehicleStatus, 'odometer_km' => $oldOdometer],
+                [
+                    'plate_number' => $lockedVehicle->plate_number,
+                    'status' => $lockedVehicle->status,
+                    'odometer_km' => (int) $lockedVehicle->odometer_km,
+                ],
+            );
+
             return $lockedContract->fresh(['customer', 'vehicle', 'processedBy']) ?? $lockedContract;
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $inspectionData
+     */
+    public function processReturn(RentalContract $contract, array $inspectionData, User $actor): ReturnInspection
+    {
+        $actualReturnDate = Carbon::parse((string) ($inspectionData['actual_return_date'] ?? now()));
+        $returnOdometer = (int) ($inspectionData['return_odometer_km'] ?? -1);
+        $fuelLevel = (string) ($inspectionData['fuel_level'] ?? '');
+        $conditionStatus = (string) ($inspectionData['condition_status'] ?? '');
+        $damageFee = round((float) ($inspectionData['damage_fee'] ?? 0), 2);
+        $damageNotes = isset($inspectionData['damage_notes']) ? trim((string) $inspectionData['damage_notes']) : null;
+
+        return DB::transaction(function () use (
+            $contract,
+            $actor,
+            $actualReturnDate,
+            $returnOdometer,
+            $fuelLevel,
+            $conditionStatus,
+            $damageFee,
+            $damageNotes,
+        ): ReturnInspection {
+            /** @var RentalContract $lockedContract */
+            $lockedContract = RentalContract::query()->lockForUpdate()->findOrFail($contract->id);
+            /** @var Vehicle $lockedVehicle */
+            $lockedVehicle = Vehicle::query()->with('category')->lockForUpdate()->findOrFail($lockedContract->vehicle_id);
+
+            if (! $actor->isActive()) {
+                throw new DomainRuleException('Inactive user accounts cannot process vehicle returns.');
+            }
+
+            if ($lockedContract->status !== RentalContract::STATUS_ACTIVE) {
+                throw new DomainRuleException(
+                    sprintf('Contract %s cannot be returned because its status is "%s".', $lockedContract->contract_code, $lockedContract->status)
+                );
+            }
+
+            if ($lockedContract->returnInspection()->exists()) {
+                throw new DomainRuleException(
+                    sprintf('Contract %s already has a recorded return inspection.', $lockedContract->contract_code)
+                );
+            }
+
+            if (! in_array($fuelLevel, ReturnInspection::fuelLevels(), true)) {
+                throw new DomainRuleException('Invalid fuel level specified for return inspection.');
+            }
+
+            if (! in_array($conditionStatus, ReturnInspection::conditionStatuses(), true)) {
+                throw new DomainRuleException('Invalid vehicle condition status specified for return inspection.');
+            }
+
+            if ($damageFee < 0) {
+                throw new DomainRuleException('Damage fee cannot be negative.');
+            }
+
+            if ($returnOdometer < (int) $lockedContract->pickup_odometer_km) {
+                throw new DomainRuleException(
+                    sprintf(
+                        'Return odometer reading (%d km) cannot be lower than pickup odometer reading (%d km).',
+                        $returnOdometer,
+                        (int) $lockedContract->pickup_odometer_km,
+                    )
+                );
+            }
+
+            $oldVehicleStatus = $lockedVehicle->status;
+            $oldVehicleOdometer = (int) $lockedVehicle->odometer_km;
+            $lockedVehicle->updateOdometer($returnOdometer);
+
+            $lateHours = 0;
+            if ($lockedContract->expected_return_date !== null && $actualReturnDate->gt($lockedContract->expected_return_date)) {
+                $lateMinutes = (int) $lockedContract->expected_return_date->diffInMinutes($actualReturnDate, false);
+                $lateHours = max(1, (int) ceil($lateMinutes / 60));
+            }
+
+            $lateFeePerHour = (float) ($lockedVehicle->category?->late_fee_per_hour ?? 0);
+            $lateFee = round($lateHours * $lateFeePerHour, 2);
+
+            $inspection = ReturnInspection::query()->create([
+                'rental_contract_id' => $lockedContract->id,
+                'inspected_by_user_id' => $actor->id,
+                'return_odometer_km' => $returnOdometer,
+                'fuel_level' => $fuelLevel,
+                'condition_status' => $conditionStatus,
+                'damage_notes' => $damageNotes !== '' ? $damageNotes : null,
+                'damage_fee' => $damageFee,
+                'late_hours' => $lateHours,
+                'late_fee' => $lateFee,
+                'inspected_at' => $actualReturnDate,
+            ]);
+
+            $totalPenalty = $inspection->calculateTotalPenalty();
+            $oldContractStatus = $lockedContract->status;
+            $lockedContract->recordReturn($actualReturnDate, $totalPenalty);
+
+            // Release vehicle from active rental first, then move to maintenance if major damage was found.
+            $lockedVehicle->markAsAvailable();
+            if ($inspection->requiresMaintenance()) {
+                $lockedVehicle->markUnderMaintenance();
+            }
+
+            $lockedVehicle->save();
+
+            if ($lockedContract->getRemainingBalance() <= 0.009) {
+                $lockedContract->markCompleted();
+            }
+
+            $lockedContract->save();
+
+            $this->auditService->log(
+                $actor,
+                'return_inspection.recorded',
+                'ReturnInspection',
+                $inspection->id,
+                null,
+                [
+                    'contract_code' => $lockedContract->contract_code,
+                    'return_odometer_km' => $returnOdometer,
+                    'fuel_level' => $fuelLevel,
+                    'condition_status' => $conditionStatus,
+                    'late_hours' => $lateHours,
+                    'late_fee' => $lateFee,
+                    'damage_fee' => $damageFee,
+                    'total_penalty' => $totalPenalty,
+                ],
+            );
+
+            $this->auditService->log(
+                $actor,
+                'contract.returned',
+                'RentalContract',
+                $lockedContract->id,
+                ['status' => $oldContractStatus],
+                [
+                    'contract_code' => $lockedContract->contract_code,
+                    'status' => $lockedContract->status,
+                    'penalty_amount' => (float) $lockedContract->penalty_amount,
+                    'total_amount' => (float) $lockedContract->total_amount,
+                ],
+            );
+
+            $this->auditService->log(
+                $actor,
+                'vehicle.status_changed',
+                'Vehicle',
+                $lockedVehicle->id,
+                ['status' => $oldVehicleStatus, 'odometer_km' => $oldVehicleOdometer],
+                [
+                    'plate_number' => $lockedVehicle->plate_number,
+                    'status' => $lockedVehicle->status,
+                    'odometer_km' => (int) $lockedVehicle->odometer_km,
+                ],
+            );
+
+            return $inspection->fresh(['rentalContract', 'inspectedBy']) ?? $inspection;
         });
     }
 
@@ -158,8 +366,22 @@ class RentalService
                 throw new DomainRuleException('Inactive user accounts cannot cancel rental contracts.');
             }
 
+            $oldStatus = $lockedContract->status;
             $lockedContract->cancel($reason);
             $lockedContract->save();
+
+            $this->auditService->log(
+                $actor,
+                'contract.cancelled',
+                'RentalContract',
+                $lockedContract->id,
+                ['status' => $oldStatus],
+                [
+                    'contract_code' => $lockedContract->contract_code,
+                    'status' => $lockedContract->status,
+                    'cancellation_reason' => $lockedContract->cancellation_reason,
+                ],
+            );
 
             return $lockedContract->fresh(['customer', 'vehicle', 'processedBy']) ?? $lockedContract;
         });

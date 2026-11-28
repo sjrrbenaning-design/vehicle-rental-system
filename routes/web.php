@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FleetReportController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RentalContractController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VehicleCategoryController;
 use App\Http\Controllers\VehicleController;
@@ -35,14 +38,21 @@ Route::middleware(['auth'])->group(function (): void {
     Route::resource('vehicle-categories', VehicleCategoryController::class);
     Route::resource('vehicles', VehicleController::class);
 
-    // Member 2: Customer Management & Rental Contracts
+    // Member 2 & 3: Customer Management, Rental Contracts, Returns & Payments
     Route::resource('customers', CustomerController::class);
     Route::resource('rentals', RentalContractController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/rentals/{rental}/checkout', [RentalContractController::class, 'checkout'])->name('rentals.checkout');
+    Route::post('/rentals/{rental}/return', [RentalContractController::class, 'processReturn'])->name('rentals.return');
     Route::post('/rentals/{rental}/cancel', [RentalContractController::class, 'cancel'])->name('rentals.cancel');
+    Route::post('/rentals/{rental}/payments', [PaymentController::class, 'store'])->name('rentals.payments.store');
+    Route::post('/payments/{payment}/refund', [PaymentController::class, 'refund'])->name('payments.refund');
 
-    // Member 1: Operational Fleet Utilization Report (Printable)
+    // Operational Reports (Printable)
     Route::get('/reports/fleet-utilization', [FleetReportController::class, 'index'])->name('reports.fleet-utilization');
+    Route::get('/reports/revenue', [ReportController::class, 'revenue'])->name('reports.revenue');
+
+    // Member 3: Audit Trail (Admin-only via AuditLogPolicy)
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });
 
 require __DIR__.'/auth.php';

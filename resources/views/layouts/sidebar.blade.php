@@ -62,6 +62,12 @@
                     <span class="side-menu__label">Fleet Utilization</span>
                 </a>
             </li>
+            <li class="slide">
+                <a href="{{ route('reports.revenue') }}" class="side-menu__item {{ request()->routeIs('reports.revenue') ? 'active' : '' }}">
+                    <i class="ri-money-dollar-box-line side-menu__icon text-lg"></i>
+                    <span class="side-menu__label">Revenue &amp; Payments</span>
+                </a>
+            </li>
 
             @if (auth()->user()?->isAdmin())
                 <li class="slide__category"><span class="category-name">Administration</span></li>
@@ -69,6 +75,12 @@
                     <a href="{{ route('user.index') }}" class="side-menu__item {{ request()->routeIs('user.*', 'users.*') ? 'active' : '' }}">
                         <i class="ri-shield-user-line side-menu__icon text-lg"></i>
                         <span class="side-menu__label">User Management</span>
+                    </a>
+                </li>
+                <li class="slide">
+                    <a href="{{ route('audit-logs.index') }}" class="side-menu__item {{ request()->routeIs('audit-logs.*') ? 'active' : '' }}">
+                        <i class="ri-history-line side-menu__icon text-lg"></i>
+                        <span class="side-menu__label">Audit Trail</span>
                     </a>
                 </li>
             @endif

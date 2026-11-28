@@ -31,4 +31,14 @@ class RentalContractPolicy
     {
         return $user->isActive() && ($user->isAdmin() || $user->isStaff());
     }
+
+    public function processReturn(User $user, RentalContract $rentalContract): bool
+    {
+        return $user->isActive() && ($user->isAdmin() || $user->isStaff());
+    }
+
+    public function recordPayment(User $user, RentalContract $rentalContract): bool
+    {
+        return $user->isActive() && ($user->isAdmin() || $user->isStaff());
+    }
 }
