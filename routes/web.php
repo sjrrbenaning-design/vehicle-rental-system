@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FleetReportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RentalContractController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VehicleCategoryController;
 use App\Http\Controllers\VehicleController;
@@ -32,6 +34,12 @@ Route::middleware(['auth'])->group(function (): void {
     // Member 1: Fleet & Vehicle Master Data
     Route::resource('vehicle-categories', VehicleCategoryController::class);
     Route::resource('vehicles', VehicleController::class);
+
+    // Member 2: Customer Management & Rental Contracts
+    Route::resource('customers', CustomerController::class);
+    Route::resource('rentals', RentalContractController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/rentals/{rental}/checkout', [RentalContractController::class, 'checkout'])->name('rentals.checkout');
+    Route::post('/rentals/{rental}/cancel', [RentalContractController::class, 'cancel'])->name('rentals.cancel');
 
     // Member 1: Operational Fleet Utilization Report (Printable)
     Route::get('/reports/fleet-utilization', [FleetReportController::class, 'index'])->name('reports.fleet-utilization');

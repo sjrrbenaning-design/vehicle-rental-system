@@ -7,6 +7,7 @@ use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Fleet vehicle entity demonstrating Encapsulation through controlled
@@ -57,6 +58,14 @@ class Vehicle extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(VehicleCategory::class, 'category_id');
+    }
+
+    /**
+     * @return HasMany<RentalContract, $this>
+     */
+    public function rentalContracts(): HasMany
+    {
+        return $this->hasMany(RentalContract::class, 'vehicle_id');
     }
 
     public function isAvailable(): bool

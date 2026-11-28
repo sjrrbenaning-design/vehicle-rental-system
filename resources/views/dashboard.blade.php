@@ -9,8 +9,13 @@
         <p class="text-[0.8125rem] text-textmuted mb-0">Group 02 &mdash; Fleet readiness, vehicle categories, and user role overview</p>
     </div>
     <div class="flex flex-wrap gap-2 mt-3 md:mt-0">
+        @can('create', \App\Models\RentalContract::class)
+            <a href="{{ route('rentals.create') }}" class="ti-btn ti-btn-primary-full !text-white">
+                <i class="ri-file-add-line me-1"></i> New Rental Contract
+            </a>
+        @endcan
         @can('create', \App\Models\Vehicle::class)
-            <a href="{{ route('vehicles.create') }}" class="ti-btn ti-btn-primary-full !text-white">
+            <a href="{{ route('vehicles.create') }}" class="ti-btn ti-btn-outline-primary">
                 <i class="ri-add-line me-1"></i> Add Vehicle
             </a>
         @endcan
@@ -47,15 +52,34 @@
             <div class="box-body">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="font-medium mb-1 text-textmuted">Vehicle Categories</p>
-                        <h4 class="mb-0 font-semibold">{{ $metrics['total_categories'] }}</h4>
+                        <p class="font-medium mb-1 text-textmuted">Rental Contracts</p>
+                        <h4 class="mb-0 font-semibold">{{ $metrics['active_rentals'] }} Active</h4>
                     </div>
                     <div class="avatar !h-[2.75rem] !w-[2.75rem] rounded-md bg-primary/10 text-primary flex items-center justify-center">
-                        <i class="ri-price-tag-3-line text-xl"></i>
+                        <i class="ri-file-list-3-line text-xl"></i>
                     </div>
                 </div>
-                <div class="mt-2 text-xs">
-                    <a href="{{ route('vehicle-categories.index') }}" class="text-primary underline">View categories</a>
+                <div class="mt-2 text-xs text-textmuted">
+                    {{ $metrics['pending_rentals'] }} pending &middot; <a href="{{ route('rentals.index') }}" class="text-primary underline">Manage contracts</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="xxl:col-span-3 md:col-span-6 col-span-12">
+        <div class="box">
+            <div class="box-body">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="font-medium mb-1 text-textmuted">Registered Customers</p>
+                        <h4 class="mb-0 font-semibold">{{ $metrics['total_customers'] }}</h4>
+                    </div>
+                    <div class="avatar !h-[2.75rem] !w-[2.75rem] rounded-md bg-info/10 text-info flex items-center justify-center">
+                        <i class="ri-user-star-line text-xl"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-xs text-textmuted">
+                    <a href="{{ route('customers.index') }}" class="text-primary underline">View customers</a> &middot; {{ $metrics['total_categories'] }} vehicle classes
                 </div>
             </div>
         </div>
@@ -74,26 +98,7 @@
                     </div>
                 </div>
                 <div class="mt-2 text-xs text-textmuted">
-                    Combined daily rate of available units
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="xxl:col-span-3 md:col-span-6 col-span-12">
-        <div class="box">
-            <div class="box-body">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="font-medium mb-1 text-textmuted">Active Staff &amp; Admins</p>
-                        <h4 class="mb-0 font-semibold">{{ $metrics['active_users'] }}</h4>
-                    </div>
-                    <div class="avatar !h-[2.75rem] !w-[2.75rem] rounded-md bg-info/10 text-info flex items-center justify-center">
-                        <i class="ri-shield-user-line text-xl"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-xs text-textmuted">
-                    Signed in as <strong class="uppercase">{{ auth()->user()?->role }}</strong>
+                    {{ $metrics['active_users'] }} active users &middot; Role: <strong class="uppercase">{{ auth()->user()?->role }}</strong>
                 </div>
             </div>
         </div>
@@ -174,6 +179,62 @@
                         <li class="text-center text-textmuted text-sm py-3">No categories configured yet.</li>
                     @endforelse
                 </ul>
+            </div>
+        </div>
+    </div>
+<div class="grid grid-cols-12 gap-x-6 mt-2">
+    <div class="col-span-12">
+        <div class="box">
+            <div class="box-header flex justify-between items-center">
+                <div class="box-title">Recent Rental Contracts</div>
+                <a href="{{ route('rentals.index') }}" class="ti-btn ti-btn-sm ti-btn-outline-primary">View All Contracts</a>
+            </div>
+            <div class="box-body">
+                <div class="table-responsive">
+                    <table class="table ti-custom-table table-bordered w-full text-nowrap">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Contract Code</th>
+                                <th>Customer</th>
+                                <th>Vehicle</th>
+                                <th>Period</th>
+                                <th>Policy</th>
+                                <th>Total Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($recentContracts as $contract)
+                                @php
+                                    $contractBadge = match ($contract->status) {
+                                        'pending' => 'bg-warning/10 text-warning',
+                                        'active' => 'bg-primary/10 text-primary',
+                                        'returned' => 'bg-info/10 text-info',
+                                        'completed' => 'bg-success/10 text-success',
+                                        default => 'bg-danger/10 text-danger',
+                                    };
+                                @endphp
+                                <tr>
+                                    <td class="font-semibold">
+                                        <a href="{{ route('rentals.show', $contract) }}" class="text-primary hover:underline">
+                                            {{ $contract->contract_code }}
+                                        </a>
+                                    </td>
+                                    <td>{{ $contract->customer?->full_name ?? '—' }}</td>
+                                    <td>{{ $contract->vehicle?->plate_number ?? '—' }}</td>
+                                    <td>{{ $contract->start_date?->format('M d, Y') }} &rarr; {{ $contract->expected_return_date?->format('M d, Y') }}</td>
+                                    <td>{{ $contract->rate_policy_type }}</td>
+                                    <td>PHP {{ number_format((float) $contract->total_amount, 2) }}</td>
+                                    <td><span class="badge {{ $contractBadge }} uppercase">{{ $contract->status }}</span></td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-textmuted">No rental contracts recorded yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
