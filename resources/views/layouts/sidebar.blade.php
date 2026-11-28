@@ -27,6 +27,20 @@
                 </a>
             </li>
 
+            <li class="slide__category"><span class="category-name">Rental Operations</span></li>
+            <li class="slide">
+                <a href="{{ route('rentals.index') }}" class="side-menu__item {{ request()->routeIs('rentals.*') ? 'active' : '' }}">
+                    <i class="ri-file-list-3-line side-menu__icon text-lg"></i>
+                    <span class="side-menu__label">Rental Contracts</span>
+                </a>
+            </li>
+            <li class="slide">
+                <a href="{{ route('customers.index') }}" class="side-menu__item {{ request()->routeIs('customers.*') ? 'active' : '' }}">
+                    <i class="ri-user-star-line side-menu__icon text-lg"></i>
+                    <span class="side-menu__label">Customers</span>
+                </a>
+            </li>
+
             <li class="slide__category"><span class="category-name">Fleet Master Data</span></li>
             <li class="slide">
                 <a href="{{ route('vehicles.index') }}" class="side-menu__item {{ request()->routeIs('vehicles.*') ? 'active' : '' }}">
