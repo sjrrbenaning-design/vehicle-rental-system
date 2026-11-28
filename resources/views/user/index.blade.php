@@ -1,101 +1,94 @@
 @extends('layouts.master')
 
-@section('title')
-SIMS | User Management
-@endsection
+@section('title', 'VRMS | User Management')
 
 @section('contents')
-<div class="grid grid-cols-12 mt-8 gap-x-6">
-    <div class="col-span-12 xxl:col-span-12 mt-4">
+<div class="grid grid-cols-12 mt-6 gap-x-6">
+    <div class="col-span-12">
         <div class="box">
-            <div class="box-header">
-                <div class="flex justify-between">
-                    <div class="box-title">User List</div>
-                    <div class="hs-dropdown ti-dropdown">
-                        <a aria-label="anchor" href="javascript:void(0);"
-                            class="flex items-center justify-center w-[1.75rem] h-[1.75rem] !text-defaulttextcolor !text-[0.8rem] !pt-1 !pb-[0.1rem] !px-2 avatar-rounded border border-light shadow-none !font-[500]"
-                            data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="fe fe-more-horizontal text-[0.8rem]"></i>
-                        </a>
-                        <ul class="hs-dropdown-menu ti-dropdown-menu hidden">
-                            <li>
-                                <a class="ti-dropdown-item !py-2 !px-[0.9375rem] !text-[0.8125rem] !font-[500] block"
-                                    href="{{ route('users.create') }}">New User</a>
-                            </li>
-                            <li>
-                                <a class="ti-dropdown-item !py-2 !px-[0.9375rem] !text-[0.8125rem] !font-[500] block"
-                                    href="javascript:void(0);">Import User</a>
-                            </li>
-                            <li>
-                                <a class="ti-dropdown-item !py-2 !px-[0.9375rem] !text-[0.8125rem] !font-[500] block"
-                                    href="javascript:void(0);">Download User</a>
-                            </li>
-                        </ul>
-                    </div>
+            <div class="box-header flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <div class="box-title">User Management</div>
+                    <p class="text-[0.75rem] mb-0 text-textmuted">Manage administrator and rental staff accounts, roles, and activation status.</p>
                 </div>
-                <p class="text-[.75rem] mb-0 text-textmuted font-normal">Manage the users in your site</p>
+                <a href="{{ route('users.create') }}" class="ti-btn ti-btn-primary-full !text-white">
+                    <i class="ri-user-add-line me-1"></i> New User
+                </a>
             </div>
 
             <div class="box-body">
-                @if (session('success'))
-                    <div class="alert alert-success mb-4">
-                        {{ session('success') }}
+                @include('partials.alerts')
+
+                <form method="GET" action="{{ route('user.index') }}" class="grid grid-cols-12 gap-3 mb-5">
+                    <div class="md:col-span-5 col-span-12">
+                        <input type="text" name="search" value="{{ $search }}" class="form-control" placeholder="Search by name, email, or employee ID...">
                     </div>
-                @endif
+                    <div class="md:col-span-3 col-span-6">
+                        <select name="role" class="form-control">
+                            <option value="">All Roles</option>
+                            <option value="admin" @selected($role === 'admin')>Admin</option>
+                            <option value="staff" @selected($role === 'staff')>Staff</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2 col-span-6">
+                        <select name="status" class="form-control">
+                            <option value="">All Status</option>
+                            <option value="active" @selected($status === 'active')>Active</option>
+                            <option value="inactive" @selected($status === 'inactive')>Inactive</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2 col-span-12 flex gap-2">
+                        <button type="submit" class="ti-btn ti-btn-primary-full !text-white w-full">Filter</button>
+                        <a href="{{ route('user.index') }}" class="ti-btn ti-btn-light">Reset</a>
+                    </div>
+                </form>
 
                 <div class="table-responsive">
-                    <table class="table table-auto order-table ti-custom-table table-bordered mb-0 text-nowrap w-full !border-defaultborder dark:!border-defaultborder/10">
-                        <thead class="bg-light dark:bg-black/20">
+                    <table class="table ti-custom-table table-bordered w-full text-nowrap">
+                        <thead class="bg-light">
                             <tr>
-                                <th scope="col" class="border-b !border-defaultborder dark:!border-defaultborder/10">Full Name</th>
-                                <th scope="col" class="border-b !border-defaultborder dark:!border-defaultborder/10">Student ID No</th>
-                                <th scope="col" class="border-b !border-defaultborder dark:!border-defaultborder/10">Email</th>
-                                <th scope="col" class="border-b !border-defaultborder dark:!border-defaultborder/10">Registered Date</th>
-                                <th scope="col" class="border-b !border-defaultborder dark:!border-defaultborder/10">Status</th>
-                                <th scope="col" class="border-b !border-defaultborder dark:!border-defaultborder/10">Role</th>
-                                <th scope="col" class="border-b !border-defaultborder dark:!border-defaultborder/10">Actions</th>
+                                <th>Full Name</th>
+                                <th>ID No</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($users as $user)
                                 <tr>
+                                    <td class="font-medium">{{ $user->name }}</td>
+                                    <td>{{ $user->student_no ?? '—' }}</td>
+                                    <td>{{ $user->email }}</td>
                                     <td>
-                                        <div class="flex items-center">
-                                            <div class="me-2 lh-1">
-                                                <span class="avatar avatar-sm">
-                                                    <img src="{{ asset('assets/images/ecommerce/01.jpg') }}" alt="" class="rounded-1">
-                                                </span>
-                                            </div>
-                                            <div class="fs-14">{{ $user->name }}</div>
-                                        </div>
+                                        <span class="badge {{ $user->isAdmin() ? 'bg-primary/10 text-primary' : 'bg-info/10 text-info' }} uppercase">
+                                            {{ $user->role }}
+                                        </span>
                                     </td>
-                                    <td>{{ $user->student_no ?? 'N/A' }}</td>
-                                    <td><span class="fw-semibold">{{ $user->email }}</span></td>
-                                    <td>{{ $user->created_at->format('M d, Y') }}</td>
                                     <td>
-                                        @if ($user->status === 'active')
-                                            Active <i class="fa fa-circle text-success text-[0.75rem] ms-1"></i>
+                                        @if ($user->isActive())
+                                            <span class="badge bg-success/10 text-success">Active</span>
                                         @else
-                                            Inactive <i class="fa fa-circle text-danger text-[0.75rem] ms-1"></i>
+                                            <span class="badge bg-danger/10 text-danger">Inactive</span>
                                         @endif
                                     </td>
-                                    <td><span>Admin</span></td>
+                                    <td>{{ $user->created_at?->format('M d, Y') }}</td>
                                     <td>
                                         <div class="flex gap-2">
-                                            <a aria-label="Edit" href="{{ route('user.edit', $user->id) }}"
-                                                class="ti-btn ti-btn-sm ti-btn-primary !border-primary/20 btn-wave waves-effect waves-light">
-                                                <i class="ri-edit-line"></i>
+                                            <a href="{{ route('user.edit', $user->id) }}" class="ti-btn ti-btn-sm ti-btn-primary">
+                                                <i class="ri-edit-line"></i> Edit
                                             </a>
-
-                                            <form action="{{ route('user.destroy', $user->id) }}" method="POST"
-                                                onsubmit="return confirm('Are you sure you want to delete {{ $user->name }}?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" aria-label="Delete"
-                                                    class="ti-btn ti-btn-sm ti-btn-danger !border-danger/20 btn-wave waves-effect waves-light">
-                                                    <i class="ri-delete-bin-7-line"></i>
-                                                </button>
-                                            </form>
+                                            @if (auth()->id() !== $user->id)
+                                                <form action="{{ route('user.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Delete user {{ $user->name }}?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="ti-btn ti-btn-sm ti-btn-danger">
+                                                        <i class="ri-delete-bin-7-line"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -107,22 +100,10 @@ SIMS | User Management
                         </tbody>
                     </table>
                 </div>
-            </div>
 
-            <div class="box-footer !pt-0 !border-t-0">
-                <nav aria-label="Page navigation mb-2">
-                    <ul class="ti-pagination justify-center sm:justify-end">
-                        <li class="page-item disabled">
-                            <a class="page-link px-3 py-[0.375rem]">Previous</a>
-                        </li>
-                        <li class="page-item active">
-                            <a class="page-link px-3 py-[0.375rem]" href="javascript:void(0);">1</a>
-                        </li>
-                        <li class="page-item">
-                            <a class="page-link px-3 py-[0.375rem]" href="javascript:void(0);">Next</a>
-                        </li>
-                    </ul>
-                </nav>
+                <div class="mt-4">
+                    {{ $users->links() }}
+                </div>
             </div>
         </div>
     </div>
