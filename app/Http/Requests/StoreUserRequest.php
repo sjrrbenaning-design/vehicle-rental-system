@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\User;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreUserRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->isAdmin() ?? false;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
+            'student_no' => ['nullable', 'string', 'max:50', 'unique:users,student_no'],
+            'role' => ['required', Rule::in([User::ROLE_ADMIN, User::ROLE_STAFF])],
+            'status' => ['required', Rule::in([User::STATUS_ACTIVE, User::STATUS_INACTIVE])],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ];
+    }
+}

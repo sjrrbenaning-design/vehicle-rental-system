@@ -25,6 +25,24 @@
 
     <!-- Color Picker Css -->
     <link rel="stylesheet" href="{{ asset('backend/assets/libs/@simonwep/pickr/themes/nano.min.css') }}">
+
+    <style>
+        @media print {
+            .app-header, .app-sidebar, .footer, .no-print, #loader, #hs-overlay-switcher, .scrollToTop {
+                display: none !important;
+            }
+            .content, .main-content {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            .box {
+                box-shadow: none !important;
+                border: 1px solid #d1d5db !important;
+            }
+        }
+    </style>
+    @stack('styles')
 </head>
 
 <body>
@@ -1328,16 +1346,10 @@
     <!-- Apex Charts JS -->
     <script src="{{ asset('backend/assets/libs/apexcharts/apexcharts.min.js') }}"></script>
 
-    <!-- CRM-Dashboard -->
-    <script src="{{ asset('backend/assets/js/ecommercedashboard.js') }}"></script>
-
-
-    <!-- Custom-Switcher JS -->
-    <script src="{{ asset('backend/assets/js/custom-switcher.js') }}"></script>
-
     <!-- Custom JS -->
     <script src="{{ asset('backend/assets/js/custom.js') }}"></script>
 
+    @stack('scripts')
 </body>
 
 </html>

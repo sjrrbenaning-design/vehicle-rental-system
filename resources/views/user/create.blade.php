@@ -1,58 +1,61 @@
 @extends('layouts.master')
 
-@section('title') SIMS | Create User @endsection
+@section('title', 'VRMS | Create User')
 
 @section('contents')
-@if ($errors->any())
-    <div class="alert alert-danger mb-4">
-        <ul class="mb-0 list-disc ps-5">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+<div class="grid grid-cols-12 mt-6 gap-x-6">
+    <div class="col-span-12">
+        <div class="box">
+            <div class="box-header flex justify-between items-center">
+                <div class="box-title">Create User Account</div>
+                <a href="{{ route('user.index') }}" class="ti-btn ti-btn-light ti-btn-sm">Back to List</a>
+            </div>
+            <div class="box-body">
+                @include('partials.alerts')
+
+                <form method="POST" action="{{ route('user.store') }}" class="grid grid-cols-12 gap-4">
+                    @csrf
+                    <div class="md:col-span-6 col-span-12">
+                        <label for="name" class="form-label">Full Name</label>
+                        <input type="text" name="name" id="name" value="{{ old('name') }}" class="form-control" required>
+                    </div>
+                    <div class="md:col-span-6 col-span-12">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" name="email" id="email" value="{{ old('email') }}" class="form-control" required>
+                    </div>
+                    <div class="md:col-span-4 col-span-12">
+                        <label for="student_no" class="form-label">Staff / ID Number (Optional)</label>
+                        <input type="text" name="student_no" id="student_no" value="{{ old('student_no') }}" class="form-control">
+                    </div>
+                    <div class="md:col-span-4 col-span-12">
+                        <label for="role" class="form-label">Role</label>
+                        <select name="role" id="role" class="form-control" required>
+                            <option value="staff" @selected(old('role') === 'staff')>Staff (Rental Agent)</option>
+                            <option value="admin" @selected(old('role') === 'admin')>Admin (Manager)</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-4 col-span-12">
+                        <label for="status" class="form-label">Account Status</label>
+                        <select name="status" id="status" class="form-control" required>
+                            <option value="active" @selected(old('status', 'active') === 'active')>Active</option>
+                            <option value="inactive" @selected(old('status') === 'inactive')>Inactive</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-6 col-span-12">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" name="password" id="password" class="form-control" required>
+                    </div>
+                    <div class="md:col-span-6 col-span-12">
+                        <label for="password_confirmation" class="form-label">Confirm Password</label>
+                        <input type="password" name="password_confirmation" id="password_confirmation" class="form-control" required>
+                    </div>
+                    <div class="col-span-12 flex gap-2 mt-2">
+                        <button type="submit" class="ti-btn ti-btn-primary-full !text-white">Create User</button>
+                        <a href="{{ route('user.index') }}" class="ti-btn ti-btn-light">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
-@endif
-
-<form method="POST" action="{{ route('user.store') }}">
-
-    @csrf
-            <div class="box-header flex justify-between">
-                                    <div class="box-title">
-                                        Create User
-                                    </div>
-                                    <div class="prism-toggle">
-                                        <button class="ti-btn !py-1 !px-2 ti-btn-primary !text-[0.75rem] !font-medium">Show Code<i class="ri-code-line ms-2 d-inline-block align-middle"></i></button>
-                                    </div>
-                                </div>
-    <div class="grid grid-cols-12 sm:gap-6 mt-8">
-        
-        <div class="xl:col-span-4 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="name" class="form-label !font-normal">Full Name:</label>
-            <input type="text" name="name" class="form-control" id="name" value="{{ old('name') }}" placeholder="Enter full name" required>
-        </div>
-
-        <div class="xl:col-span-4 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="email" class="form-label !mb-2">Email:</label>
-            <input type="email" name="email" class="form-control" id="email" value="{{ old('email') }}" placeholder="Enter email" required>
-        </div>
-
-        <div class="xl:col-span-4 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="student_no" class="form-label">Student ID No:</label>
-            <input type="text" name="student_no" class="form-control placeholder:text-textmuted" id="student_no" value="{{ old('student_no') }}" placeholder="Enter Student ID">
-        </div>
-
-        <div class="xl:col-span-4 lg:col-span-6 md:col-span-6 sm:col-span-12 col-span-12">
-            <label for="password" class="form-label">Password:</label>
-            <input type="password" name="password" class="form-control placeholder:text-textmuted" id="password" placeholder="Enter password" required>
-        </div>
-
-        
-
-        <div class="col-span-12 flex gap-3 mt-4">
-            <button type="submit" class="ti-btn !text-white !bg-primary">Create User</button>
-           
-        </div>
-
-    </div>
-</form>
+</div>
 @endsection
