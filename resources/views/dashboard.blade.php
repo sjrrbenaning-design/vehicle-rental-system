@@ -6,7 +6,7 @@
 <div class="md:flex block items-center justify-between mb-6 mt-[2rem] page-header-breadcrumb">
     <div class="my-auto">
         <h5 class="page-title text-[1.3125rem] font-semibold text-defaulttextcolor mb-0">Vehicle Rental Fleet Dashboard</h5>
-        <p class="text-[0.8125rem] text-textmuted mb-0">Group 02 &mdash; Fleet readiness, vehicle categories, and user role overview</p>
+        <p class="text-[0.8125rem] text-textmuted mb-0">Group 02 &mdash; Fleet readiness, active rentals, registered customers, and revenue overview</p>
     </div>
     <div class="flex flex-wrap gap-2 mt-3 md:mt-0">
         @can('create', \App\Models\RentalContract::class)
@@ -108,9 +108,8 @@
     </div>
 </div>
 
-{{-- Total Revenue stat (Member 3 — Payment system) --}}
 <div class="grid grid-cols-12 gap-x-6 mt-2">
-    <div class="xxl:col-span-4 md:col-span-6 col-span-12">
+    <div class="col-span-12">
         <div class="box border-l-4 border-success">
             <div class="box-body">
                 <div class="flex items-center justify-between">
@@ -207,6 +206,8 @@
             </div>
         </div>
     </div>
+</div>
+
 <div class="grid grid-cols-12 gap-x-6 mt-2">
     <div class="col-span-12">
         <div class="box">
