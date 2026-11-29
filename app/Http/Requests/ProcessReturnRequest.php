@@ -10,7 +10,9 @@ class ProcessReturnRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->isActive();
+        $user = $this->user();
+
+        return $user !== null && $user->isActive() && ($user->isAdmin() || $user->isStaff());
     }
 
     /**
@@ -20,7 +22,7 @@ class ProcessReturnRequest extends FormRequest
     {
         return [
             'actual_return_date' => ['required', 'date'],
-            'return_odometer_km' => ['required', 'integer', 'min:0'],
+            'return_odometer_km' => ['required', 'integer', 'min:0', 'max:99999999'],
             'fuel_level' => ['required', Rule::in(ReturnInspection::fuelLevels())],
             'condition_status' => ['required', Rule::in(ReturnInspection::conditionStatuses())],
             'damage_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],

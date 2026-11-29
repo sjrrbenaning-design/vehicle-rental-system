@@ -9,7 +9,9 @@ class UpdateVehicleCategoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isAdmin() ?? false;
+        $user = $this->user();
+
+        return $user !== null && $user->isActive() && $user->isAdmin();
     }
 
     /**
@@ -22,8 +24,8 @@ class UpdateVehicleCategoryRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100', Rule::unique('vehicle_categories', 'name')->ignore($categoryId)],
             'description' => ['nullable', 'string', 'max:1000'],
-            'default_daily_rate' => ['required', 'numeric', 'min:1'],
-            'late_fee_per_hour' => ['required', 'numeric', 'min:0'],
+            'default_daily_rate' => ['required', 'numeric', 'min:1', 'max:99999999.99'],
+            'late_fee_per_hour' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
         ];
     }
 }

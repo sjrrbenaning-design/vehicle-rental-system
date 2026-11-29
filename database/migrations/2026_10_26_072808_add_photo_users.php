@@ -23,6 +23,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        //
+        if (Schema::hasColumn('users', 'photo')) {
+            Schema::table('users', function (Blueprint $table): void {
+                $table->dropColumn('photo');
+            });
+        }
     }
 };

@@ -16,7 +16,7 @@ class VehicleCategoryFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->unique()->randomElement(['Economy Sedan', 'Compact SUV', 'Passenger Van', 'Pickup Truck', 'Luxury Sedan', 'Hatchback', 'Crossover']),
+            'name' => fake()->randomElement(['Economy Sedan', 'Compact SUV', 'Passenger Van', 'Pickup Truck', 'Luxury Sedan', 'Hatchback', 'Crossover']).' '.strtoupper(fake()->unique()->bothify('##??')),
             'description' => fake()->sentence(),
             'default_daily_rate' => fake()->randomFloat(2, 1500, 6500),
             'late_fee_per_hour' => fake()->randomFloat(2, 100, 400),

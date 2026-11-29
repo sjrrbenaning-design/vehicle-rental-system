@@ -32,9 +32,9 @@ class RevenueReportGenerator implements ReportGeneratorInterface
         $paidPayments = $payments->where('status', Payment::STATUS_PAID);
         $refundedPayments = $payments->where('status', Payment::STATUS_REFUNDED);
 
-        $totalCollected = round((float) $paidPayments->sum('amount'), 2);
+        $netRevenue = round((float) $paidPayments->sum('amount'), 2);
         $totalRefunded = round((float) $refundedPayments->sum('amount'), 2);
-        $netRevenue = round($totalCollected - $totalRefunded, 2);
+        $totalCollected = round($netRevenue + $totalRefunded, 2);
 
         $byMethod = [];
         foreach (Payment::methods() as $method) {
@@ -60,7 +60,8 @@ class RevenueReportGenerator implements ReportGeneratorInterface
                 'total_collected' => $totalCollected,
                 'total_refunded' => $totalRefunded,
                 'net_revenue' => $netRevenue,
-                'transaction_count' => $paidPayments->count(),
+                'transaction_count' => $payments->count(),
+                'paid_count' => $paidPayments->count(),
                 'refund_count' => $refundedPayments->count(),
                 'total_late_fees' => $totalLateFees,
                 'total_damage_fees' => $totalDamageFees,

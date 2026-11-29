@@ -71,7 +71,7 @@ class RentalService
 
             $rentalDays = $this->calculateRentalDays($startDate, $expectedReturnDate);
 
-            $ineligibilityReason = $lockedCustomer->getIneligibilityReason($startDate);
+            $ineligibilityReason = $lockedCustomer->getIneligibilityReason($expectedReturnDate);
             if ($ineligibilityReason !== null) {
                 throw new DomainRuleException($ineligibilityReason);
             }
@@ -149,9 +149,27 @@ class RentalService
                 throw new DomainRuleException('Inactive user accounts cannot check out vehicles.');
             }
 
-            $ineligibilityReason = $lockedCustomer->getIneligibilityReason();
+            $ineligibilityReason = $lockedCustomer->getIneligibilityReason($lockedContract->expected_return_date);
             if ($ineligibilityReason !== null) {
                 throw new DomainRuleException($ineligibilityReason);
+            }
+
+            $effectiveCheckoutStart = $lockedContract->start_date !== null && $lockedContract->start_date->lt(now())
+                ? $lockedContract->start_date
+                : now();
+
+            if (
+                $lockedContract->expected_return_date !== null
+                && $this->hasOverlappingContract(
+                    $lockedVehicle,
+                    $effectiveCheckoutStart,
+                    $lockedContract->expected_return_date,
+                    $lockedContract->id,
+                )
+            ) {
+                throw new DomainRuleException(
+                    sprintf('Vehicle %s has a conflicting pending or active booking that overlaps checking out contract %s now.', $lockedVehicle->plate_number, $lockedContract->contract_code)
+                );
             }
 
             $oldContractStatus = $lockedContract->status;
@@ -239,6 +257,10 @@ class RentalService
                 throw new DomainRuleException(
                     sprintf('Contract %s already has a recorded return inspection.', $lockedContract->contract_code)
                 );
+            }
+
+            if ($lockedContract->start_date !== null && $actualReturnDate->lt($lockedContract->start_date)) {
+                throw new DomainRuleException('Actual return date cannot be earlier than the contract start date.');
             }
 
             if (! in_array($fuelLevel, ReturnInspection::fuelLevels(), true)) {
@@ -364,6 +386,12 @@ class RentalService
 
             if (! $actor->isActive()) {
                 throw new DomainRuleException('Inactive user accounts cannot cancel rental contracts.');
+            }
+
+            if ($lockedContract->getPaidAmount() > 0.009) {
+                throw new DomainRuleException(
+                    sprintf('Contract %s has recorded payments and cannot be cancelled until existing payments are refunded.', $lockedContract->contract_code)
+                );
             }
 
             $oldStatus = $lockedContract->status;

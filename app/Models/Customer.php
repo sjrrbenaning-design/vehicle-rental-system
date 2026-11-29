@@ -53,6 +53,15 @@ class Customer extends Model
         return $this->hasMany(RentalContract::class, 'customer_id');
     }
 
+    /**
+     * @return HasMany<RentalContract, $this>
+     */
+    public function returnedContracts(): HasMany
+    {
+        return $this->hasMany(RentalContract::class, 'customer_id')
+            ->where('status', RentalContract::STATUS_RETURNED);
+    }
+
     public function isCorporate(): bool
     {
         return $this->customer_type === self::TYPE_CORPORATE;
@@ -71,9 +80,9 @@ class Customer extends Model
 
     public function hasUnpaidBalance(): bool
     {
-        $returnedContracts = $this->rentalContracts()
-            ->where('status', RentalContract::STATUS_RETURNED)
-            ->get();
+        $returnedContracts = $this->relationLoaded('returnedContracts')
+            ? $this->returnedContracts
+            : $this->returnedContracts()->with('payments')->get();
 
         foreach ($returnedContracts as $contract) {
             if ($contract->getRemainingBalance() > 0.009) {

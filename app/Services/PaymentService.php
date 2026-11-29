@@ -69,6 +69,8 @@ class PaymentService
         array $metadata,
         User $actor,
     ): Payment {
+        $this->lastResult = null;
+
         return DB::transaction(function () use ($contract, $method, $amount, $metadata, $actor): Payment {
             /** @var RentalContract $lockedContract */
             $lockedContract = RentalContract::query()->lockForUpdate()->findOrFail($contract->id);

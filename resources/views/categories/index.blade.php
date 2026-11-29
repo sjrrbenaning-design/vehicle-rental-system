@@ -62,7 +62,7 @@
                                                 </a>
                                             @endcan
                                             @can('delete', $category)
-                                                <form method="POST" action="{{ route('vehicle-categories.destroy', $category) }}" onsubmit="return confirm('Delete category {{ $category->name }}?');">
+                                                <form method="POST" action="{{ route('vehicle-categories.destroy', $category) }}" data-confirm="Delete category {{ $category->name }}?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="ti-btn ti-btn-sm ti-btn-danger">

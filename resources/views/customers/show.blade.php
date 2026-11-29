@@ -3,6 +3,10 @@
 @section('title', 'VRMS | Customer Details')
 
 @section('contents')
+@php
+    $ineligibilityReason = $customer->getIneligibilityReason();
+    $isEligible = $ineligibilityReason === null;
+@endphp
 <div class="grid grid-cols-12 mt-6 gap-x-6">
     <div class="col-span-12">
         <div class="box">
@@ -14,7 +18,7 @@
                     </p>
                 </div>
                 <div class="flex gap-2">
-                    @if ($customer->isEligibleToRent())
+                    @if ($isEligible)
                         <a href="{{ route('rentals.create', ['customer_id' => $customer->id]) }}" class="ti-btn ti-btn-primary-full !text-white ti-btn-sm">
                             <i class="ri-file-add-line me-1"></i> Create Rental
                         </a>
@@ -26,9 +30,9 @@
                 </div>
             </div>
             <div class="box-body">
-                @if (! $customer->isEligibleToRent())
+                @if (! $isEligible)
                     <div class="alert alert-danger mb-4 rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-danger">
-                        <strong>Ineligible to Rent:</strong> {{ $customer->getIneligibilityReason() }}
+                        <strong>Ineligible to Rent:</strong> {{ $ineligibilityReason }}
                     </div>
                 @endif
 
@@ -49,8 +53,8 @@
                     </div>
                     <div class="md:col-span-3 col-span-6 p-3 rounded border border-defaultborder">
                         <div class="text-xs text-textmuted">Rental Standing</div>
-                        <div class="text-sm font-semibold uppercase {{ $customer->isEligibleToRent() ? 'text-success' : 'text-danger' }}">
-                            {{ $customer->is_blacklisted ? 'Blacklisted' : ($customer->isEligibleToRent() ? 'Eligible' : 'Restricted') }}
+                        <div class="text-sm font-semibold uppercase {{ $isEligible ? 'text-success' : 'text-danger' }}">
+                            {{ $customer->is_blacklisted ? 'Blacklisted' : ($isEligible ? 'Eligible' : 'Restricted') }}
                         </div>
                     </div>
                 </div>

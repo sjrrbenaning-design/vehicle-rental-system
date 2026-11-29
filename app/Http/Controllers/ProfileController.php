@@ -48,6 +48,12 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if ($user->hasOperationalRecords()) {
+            return Redirect::route('profile.edit')->withErrors([
+                'password' => 'Cannot delete your account while rental contracts, return inspections, or payments are linked to it. Ask an administrator to deactivate it instead.',
+            ], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

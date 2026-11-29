@@ -81,7 +81,7 @@
                                                 <i class="ri-edit-line"></i> Edit
                                             </a>
                                             @if (auth()->id() !== $user->id)
-                                                <form action="{{ route('user.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Delete user {{ $user->name }}?');">
+                                                <form action="{{ route('user.destroy', $user->id) }}" method="POST" data-confirm="Delete user {{ $user->name }}?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="ti-btn ti-btn-sm ti-btn-danger">

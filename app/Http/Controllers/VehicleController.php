@@ -118,10 +118,21 @@ class VehicleController extends Controller
             $vehicle->updateOdometer((int) $data['odometer_km']);
 
             if ($data['status'] !== $vehicle->status) {
+                if ($vehicle->status === Vehicle::STATUS_RENTED) {
+                    throw new DomainRuleException(
+                        sprintf('Vehicle %s is currently rented and its status can only be changed by processing the rental return.', $vehicle->plate_number)
+                    );
+                }
+
+                if ($data['status'] === Vehicle::STATUS_RENTED) {
+                    throw new DomainRuleException(
+                        sprintf('Vehicle %s cannot be manually marked as rented. Check out the vehicle through a rental contract instead.', $vehicle->plate_number)
+                    );
+                }
+
                 match ($data['status']) {
                     Vehicle::STATUS_AVAILABLE => $vehicle->markAsAvailable(),
                     Vehicle::STATUS_MAINTENANCE => $vehicle->markUnderMaintenance(),
-                    Vehicle::STATUS_RENTED => $vehicle->markAsRented(),
                     Vehicle::STATUS_RETIRED => $vehicle->retire(),
                 };
             }
@@ -164,6 +175,11 @@ class VehicleController extends Controller
         if ($vehicle->status === Vehicle::STATUS_RENTED) {
             return redirect()->route('vehicles.index')
                 ->with('error', 'Cannot delete a vehicle that is currently rented.');
+        }
+
+        if ($vehicle->rentalContracts()->exists()) {
+            return redirect()->route('vehicles.index')
+                ->with('error', 'Cannot delete a vehicle with existing rental contracts. Retire the vehicle instead.');
         }
 
         $oldValues = [

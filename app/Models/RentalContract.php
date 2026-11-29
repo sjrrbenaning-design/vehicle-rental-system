@@ -10,8 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Rental contract aggregate managing lifecycle state transitions
@@ -194,13 +192,19 @@ class RentalContract extends Model
 
     public function getPaidAmount(): float
     {
-        if ($this->id === null || ! Schema::hasTable('payments')) {
+        if ($this->id === null) {
             return 0.0;
         }
 
-        return round((float) DB::table('payments')
+        if ($this->relationLoaded('payments')) {
+            return round((float) $this->payments
+                ->where('status', Payment::STATUS_PAID)
+                ->sum('amount'), 2);
+        }
+
+        return round((float) Payment::query()
             ->where('rental_contract_id', $this->id)
-            ->where('status', 'paid')
+            ->where('status', Payment::STATUS_PAID)
             ->sum('amount'), 2);
     }
 

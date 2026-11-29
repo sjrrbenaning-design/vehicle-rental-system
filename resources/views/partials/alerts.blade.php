@@ -1,25 +1,24 @@
 @if (session('success'))
-    <div class="alert alert-success mb-4 rounded-md border border-success/30 bg-success/10 px-4 py-3 text-success">
-        <div class="flex items-center gap-2">
-            <i class="ri-checkbox-circle-line text-lg"></i>
-            <span>{{ session('success') }}</span>
-        </div>
+    <div class="mb-5 rounded-xl border px-4 py-3 text-sm font-medium flex items-center gap-2.5" style="background-color: var(--df-emerald-soft); border-color: rgba(5, 150, 105, 0.25); color: var(--df-emerald);">
+        <i class="ri-checkbox-circle-fill text-lg shrink-0"></i>
+        <span>{{ session('success') }}</span>
     </div>
 @endif
 
 @if (session('error'))
-    <div class="alert alert-danger mb-4 rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-danger">
-        <div class="flex items-center gap-2">
-            <i class="ri-error-warning-line text-lg"></i>
-            <span>{{ session('error') }}</span>
-        </div>
+    <div class="mb-5 rounded-xl border px-4 py-3 text-sm font-medium flex items-center gap-2.5" style="background-color: var(--df-danger-soft); border-color: rgba(220, 38, 38, 0.25); color: var(--df-danger);">
+        <i class="ri-error-warning-fill text-lg shrink-0"></i>
+        <span>{{ session('error') }}</span>
     </div>
 @endif
 
 @if ($errors->any())
-    <div class="alert alert-danger mb-4 rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-danger">
-        <p class="font-semibold mb-1">Please fix the following errors:</p>
-        <ul class="mb-0 list-disc ps-5 text-sm">
+    <div class="mb-5 rounded-xl border px-4 py-3 text-sm" style="background-color: var(--df-danger-soft); border-color: rgba(220, 38, 38, 0.25); color: var(--df-danger);">
+        <p class="font-semibold mb-1 flex items-center gap-2">
+            <i class="ri-error-warning-fill text-base"></i>
+            Please fix the following errors:
+        </p>
+        <ul class="mb-0 list-disc ps-6 space-y-0.5 text-[0.82rem]">
             @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
             @endforeach

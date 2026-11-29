@@ -22,18 +22,21 @@
                         <label for="customer_id" class="form-label">Customer</label>
                         <select name="customer_id" id="customer_id" class="form-control" required>
                             <option value="">Select Customer</option>
+                            @php
+                                $selectedCustomerId = (string) old('customer_id', request()->query('customer_id', ''));
+                            @endphp
                             @foreach ($customers as $customer)
                                 @php
-                                    $selectedCustomerId = (string) old('customer_id', request()->query('customer_id', ''));
+                                    $isEligible = $customer->isEligibleToRent();
                                 @endphp
                                 <option
                                     value="{{ $customer->id }}"
                                     data-type="{{ $customer->customer_type }}"
-                                    data-eligible="{{ $customer->isEligibleToRent() ? '1' : '0' }}"
+                                    data-eligible="{{ $isEligible ? '1' : '0' }}"
                                     @selected($selectedCustomerId === (string) $customer->id)
                                 >
                                     {{ $customer->full_name }} ({{ strtoupper($customer->customer_type) }})
-                                    {{ $customer->isEligibleToRent() ? '' : ' - INELIGIBLE' }}
+                                    {{ $isEligible ? '' : ' - INELIGIBLE' }}
                                 </option>
                             @endforeach
                         </select>
@@ -107,6 +110,7 @@
                                 <div class="text-xs text-textmuted">Estimated Total</div>
                                 <div class="text-base font-bold text-primary" id="preview-total">&mdash;</div>
                             </div>
+                            <div class="col-span-12 hidden text-xs text-danger font-medium" id="preview-warning"></div>
                         </div>
                     </div>
 
@@ -137,11 +141,16 @@
             const start = startInput.value ? new Date(startInput.value) : null;
             const end = endInput.value ? new Date(endInput.value) : null;
 
+            const warningEl = document.getElementById('preview-warning');
             if (!rate || !start || !end || end <= start) {
                 document.getElementById('preview-days').textContent = '—';
                 document.getElementById('preview-subtotal').textContent = '—';
                 document.getElementById('preview-discount').textContent = '—';
                 document.getElementById('preview-total').textContent = '—';
+                if (warningEl) {
+                    warningEl.textContent = '';
+                    warningEl.classList.add('hidden');
+                }
                 return;
             }
 
@@ -150,14 +159,23 @@
             const subtotal = rate * days;
 
             let discountRate = 0;
+            let warningMessage = '';
             const policy = policySelect.value;
             if (policy === 'auto') {
                 if (customerType === 'corporate') discountRate = 0.15;
                 else if (days >= 7) discountRate = 0.10;
-            } else if (policy === 'corporate' && customerType === 'corporate') {
-                discountRate = 0.15;
-            } else if (policy === 'weekly_discount' && days >= 7) {
-                discountRate = 0.10;
+            } else if (policy === 'corporate') {
+                if (customerType === 'corporate') {
+                    discountRate = 0.15;
+                } else {
+                    warningMessage = 'Corporate rate policy is only available for corporate customers.';
+                }
+            } else if (policy === 'weekly_discount') {
+                if (days >= 7) {
+                    discountRate = 0.10;
+                } else {
+                    warningMessage = 'Weekly discount policy requires at least 7 rental days.';
+                }
             }
 
             const discount = subtotal * discountRate;
@@ -167,6 +185,11 @@
             document.getElementById('preview-subtotal').textContent = 'PHP ' + subtotal.toFixed(2);
             document.getElementById('preview-discount').textContent = '-PHP ' + discount.toFixed(2);
             document.getElementById('preview-total').textContent = 'PHP ' + total.toFixed(2);
+
+            if (warningEl) {
+                warningEl.textContent = warningMessage;
+                warningEl.classList.toggle('hidden', warningMessage === '');
+            }
         }
 
         [customerSelect, vehicleSelect, startInput, endInput, policySelect].forEach(el => {

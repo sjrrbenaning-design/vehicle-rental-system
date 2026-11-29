@@ -48,7 +48,8 @@
                     </div>
                     <div class="md:col-span-6 col-span-12 flex items-end pb-2">
                         <label class="inline-flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="is_blacklisted" value="1" class="form-check-input" @checked(old('is_blacklisted', $customer->is_blacklisted))>
+                            <input type="hidden" name="is_blacklisted" value="0">
+                            <input type="checkbox" name="is_blacklisted" value="1" class="form-check-input" @checked((bool) old('is_blacklisted', $customer->is_blacklisted))>
                             <span class="text-sm font-medium text-danger">Blacklisted (Blocks new rentals)</span>
                         </label>
                     </div>

@@ -10,7 +10,9 @@ class StorePaymentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->isActive();
+        $user = $this->user();
+
+        return $user !== null && $user->isActive() && ($user->isAdmin() || $user->isStaff());
     }
 
     /**

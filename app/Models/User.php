@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -58,5 +59,36 @@ class User extends Authenticatable
     public function deactivate(): void
     {
         $this->status = self::STATUS_INACTIVE;
+    }
+
+    /**
+     * @return HasMany<RentalContract, $this>
+     */
+    public function processedRentalContracts(): HasMany
+    {
+        return $this->hasMany(RentalContract::class, 'processed_by_user_id');
+    }
+
+    /**
+     * @return HasMany<ReturnInspection, $this>
+     */
+    public function returnInspections(): HasMany
+    {
+        return $this->hasMany(ReturnInspection::class, 'inspected_by_user_id');
+    }
+
+    /**
+     * @return HasMany<Payment, $this>
+     */
+    public function recordedPayments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'recorded_by_user_id');
+    }
+
+    public function hasOperationalRecords(): bool
+    {
+        return $this->processedRentalContracts()->exists()
+            || $this->returnInspections()->exists()
+            || $this->recordedPayments()->exists();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Reports;
 
+use App\Models\RentalContract;
 use App\Models\Vehicle;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -39,15 +40,37 @@ class FleetUtilizationReportGenerator implements ReportGeneratorInterface
         $contractMetricsByVehicle = [];
 
         if ($hasContractsTable && $vehicles->isNotEmpty()) {
+            $windowStart = $startDate->copy()->startOfDay();
+            $windowEnd = $endDate->copy()->endOfDay();
+
             $contracts = DB::table('rental_contracts')
                 ->whereIn('vehicle_id', $vehicles->pluck('id')->all())
-                ->where('status', '!=', 'cancelled')
-                ->whereBetween('start_date', [$startDate->copy()->startOfDay(), $endDate->copy()->endOfDay()])
-                ->get(['vehicle_id', 'start_date', 'expected_return_date', 'total_amount']);
+                ->whereIn('status', [
+                    RentalContract::STATUS_ACTIVE,
+                    RentalContract::STATUS_RETURNED,
+                    RentalContract::STATUS_COMPLETED,
+                ])
+                ->where('start_date', '<=', $windowEnd)
+                ->where(function ($query) use ($windowStart): void {
+                    $query->where(function ($returnedQuery) use ($windowStart): void {
+                        $returnedQuery->whereNotNull('actual_return_date')
+                            ->where('actual_return_date', '>=', $windowStart);
+                    })->orWhere(function ($activeQuery) use ($windowStart): void {
+                        $activeQuery->whereNull('actual_return_date')
+                            ->where('expected_return_date', '>=', $windowStart);
+                    });
+                })
+                ->get(['vehicle_id', 'start_date', 'expected_return_date', 'actual_return_date', 'total_amount']);
 
             foreach ($contracts as $contract) {
                 $vehicleId = (int) $contract->vehicle_id;
-                $minutes = (int) Carbon::parse($contract->start_date)->diffInMinutes(Carbon::parse($contract->expected_return_date), false);
+                $contractStart = Carbon::parse($contract->start_date);
+                $contractEnd = Carbon::parse($contract->actual_return_date ?? $contract->expected_return_date);
+
+                $effectiveStart = $contractStart->gt($windowStart) ? $contractStart : $windowStart->copy();
+                $effectiveEnd = $contractEnd->lt($windowEnd) ? $contractEnd : $windowEnd->copy();
+
+                $minutes = max(0, (int) $effectiveStart->diffInMinutes($effectiveEnd, false));
                 $days = max(1, (int) ceil($minutes / 1440));
 
                 if (! isset($contractMetricsByVehicle[$vehicleId])) {

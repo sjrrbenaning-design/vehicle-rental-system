@@ -80,7 +80,26 @@ class UserManagementController extends Controller
         $validated = $request->validated();
 
         if ($user->id === $request->user()->id && $validated['status'] === User::STATUS_INACTIVE) {
-            return back()->with('error', 'You cannot deactivate your own active administrator account.');
+            return back()->withInput()->with('error', 'You cannot deactivate your own active administrator account.');
+        }
+
+        if ($user->id === $request->user()->id && $validated['role'] !== User::ROLE_ADMIN) {
+            return back()->withInput()->with('error', 'You cannot demote your own administrator role.');
+        }
+
+        $wasActiveAdmin = $user->isAdmin() && $user->isActive();
+        $willRemainActiveAdmin = $validated['role'] === User::ROLE_ADMIN && $validated['status'] === User::STATUS_ACTIVE;
+
+        if ($wasActiveAdmin && ! $willRemainActiveAdmin) {
+            $otherActiveAdmins = User::query()
+                ->where('id', '!=', $user->id)
+                ->where('role', User::ROLE_ADMIN)
+                ->where('status', User::STATUS_ACTIVE)
+                ->exists();
+
+            if (! $otherActiveAdmins) {
+                return back()->withInput()->with('error', 'At least one active administrator account must remain in the system.');
+            }
         }
 
         $user->name = $validated['name'];
@@ -107,6 +126,11 @@ class UserManagementController extends Controller
     {
         $user = User::query()->findOrFail($id);
         Gate::authorize('delete', $user);
+
+        if ($user->hasOperationalRecords()) {
+            return redirect()->route('user.index')
+                ->with('error', 'Cannot delete a user who has processed rental contracts, return inspections, or payments. Deactivate the account instead.');
+        }
 
         $user->delete();
 
