@@ -22,6 +22,7 @@ class CustomerController extends Controller
 
         $customers = Customer::query()
             ->withCount('rentalContracts')
+            ->with('returnedContracts.payments')
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($subQuery) use ($search): void {
                     $subQuery->where('full_name', 'like', "%{$search}%")
@@ -65,9 +66,12 @@ class CustomerController extends Controller
     {
         Gate::authorize('view', $customer);
 
-        $customer->load(['rentalContracts' => function ($query): void {
-            $query->with('vehicle')->latest()->limit(10);
-        }]);
+        $customer->load([
+            'returnedContracts.payments',
+            'rentalContracts' => function ($query): void {
+                $query->with('vehicle')->latest()->limit(10);
+            },
+        ]);
 
         return view('customers.show', compact('customer'));
     }

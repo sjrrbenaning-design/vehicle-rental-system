@@ -43,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(BankTransferPaymentProcessor::class);
         $this->app->singleton(CardPaymentProcessor::class);
 
-        $this->app->singleton(PaymentService::class, function (Application $app): PaymentService {
+        $this->app->scoped(PaymentService::class, function (Application $app): PaymentService {
             return new PaymentService(
                 $app->make(AuditService::class),
                 [

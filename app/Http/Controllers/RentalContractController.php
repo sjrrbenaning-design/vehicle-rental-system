@@ -50,7 +50,10 @@ class RentalContractController extends Controller
     {
         Gate::authorize('create', RentalContract::class);
 
-        $customers = Customer::query()->orderBy('full_name')->get();
+        $customers = Customer::query()
+            ->with('returnedContracts.payments')
+            ->orderBy('full_name')
+            ->get();
         $vehicles = Vehicle::query()->with('category')->orderBy('plate_number')->get();
 
         return view('rentals.create', compact('customers', 'vehicles'));
@@ -102,7 +105,7 @@ class RentalContractController extends Controller
         Gate::authorize('checkout', $rental);
 
         $validated = $request->validate([
-            'pickup_odometer_km' => ['nullable', 'integer', 'min:0'],
+            'pickup_odometer_km' => ['nullable', 'integer', 'min:0', 'max:99999999'],
         ]);
 
         try {

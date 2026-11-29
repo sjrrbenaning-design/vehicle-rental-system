@@ -15,6 +15,23 @@ class StoreCustomerRequest extends FormRequest
         return $user !== null && $user->isActive() && ($user->isAdmin() || $user->isStaff());
     }
 
+    protected function prepareForValidation(): void
+    {
+        $normalized = [];
+
+        if ($this->has('license_number')) {
+            $normalized['license_number'] = strtoupper(trim((string) $this->input('license_number')));
+        }
+
+        if ($this->has('email')) {
+            $normalized['email'] = strtolower(trim((string) $this->input('email')));
+        }
+
+        if ($normalized !== []) {
+            $this->merge($normalized);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

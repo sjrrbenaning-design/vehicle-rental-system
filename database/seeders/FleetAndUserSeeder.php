@@ -147,7 +147,7 @@ class FleetAndUserSeeder extends Seeder
         ];
 
         foreach ($fleetUnits as $unit) {
-            Vehicle::query()->updateOrCreate(
+            Vehicle::query()->firstOrCreate(
                 ['plate_number' => $unit['plate_number']],
                 $unit,
             );

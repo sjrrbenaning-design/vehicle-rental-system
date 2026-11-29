@@ -84,7 +84,7 @@
                                                 <a href="{{ route('vehicles.edit', $vehicle) }}" class="ti-btn ti-btn-sm ti-btn-primary">Edit</a>
                                             @endcan
                                             @can('delete', $vehicle)
-                                                <form method="POST" action="{{ route('vehicles.destroy', $vehicle) }}" onsubmit="return confirm('Delete vehicle {{ $vehicle->plate_number }}?');">
+                                                <form method="POST" action="{{ route('vehicles.destroy', $vehicle) }}" data-confirm="Delete vehicle {{ $vehicle->plate_number }}?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="ti-btn ti-btn-sm ti-btn-danger"><i class="ri-delete-bin-7-line"></i></button>

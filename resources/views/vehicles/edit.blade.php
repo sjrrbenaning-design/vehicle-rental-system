@@ -52,11 +52,16 @@
                     </div>
                     <div class="md:col-span-6 col-span-12">
                         <label for="status" class="form-label">Status</label>
-                        <select name="status" id="status" class="form-control" required>
-                            @foreach (\App\Models\Vehicle::statuses() as $itemStatus)
-                                <option value="{{ $itemStatus }}" @selected(old('status', $vehicle->status) === $itemStatus)>{{ ucfirst($itemStatus) }}</option>
-                            @endforeach
-                        </select>
+                        @if ($vehicle->status === \App\Models\Vehicle::STATUS_RENTED)
+                            <input type="hidden" name="status" value="{{ \App\Models\Vehicle::STATUS_RENTED }}">
+                            <input type="text" id="status" value="Rented (managed via rental return)" class="form-control bg-light" disabled>
+                        @else
+                            <select name="status" id="status" class="form-control" required>
+                                @foreach ([\App\Models\Vehicle::STATUS_AVAILABLE, \App\Models\Vehicle::STATUS_MAINTENANCE, \App\Models\Vehicle::STATUS_RETIRED] as $itemStatus)
+                                    <option value="{{ $itemStatus }}" @selected(old('status', $vehicle->status) === $itemStatus)>{{ ucfirst($itemStatus) }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                     </div>
                     <div class="col-span-12 flex gap-2 mt-2">
                         <button type="submit" class="ti-btn ti-btn-primary-full !text-white">Update Vehicle</button>

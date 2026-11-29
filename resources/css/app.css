@@ -1,3 +1,558 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ==========================================================================
+   DriveFlow VRMS — Clean Modern SaaS Design System
+   Synced 1:1 with Figma: "DriveFlow VRMS — Clean Modern SaaS UI"
+   ========================================================================== */
+
+:root {
+    --df-canvas: #F8FAFC;
+    --df-surface: #FFFFFF;
+    --df-subtle: #F1F5F9;
+    --df-border: #E2E8F0;
+    --df-border-strong: #CBD5E1;
+    --df-text-primary: #0F172A;
+    --df-text-secondary: #475569;
+    --df-text-muted: #64748B;
+    --df-indigo: #4F46E5;
+    --df-indigo-hover: #4338CA;
+    --df-indigo-soft: #EEF2FF;
+    --df-emerald: #059669;
+    --df-emerald-hover: #047857;
+    --df-emerald-soft: #ECFDF5;
+    --df-amber: #D97706;
+    --df-amber-soft: #FFFBEB;
+    --df-danger: #DC2626;
+    --df-danger-soft: #FEF2F2;
+    --df-info: #0284C7;
+    --df-info-soft: #F0F9FF;
+    --df-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    --df-shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+html.dark {
+    --df-canvas: #0B1120;
+    --df-surface: #111827;
+    --df-subtle: #1E293B;
+    --df-border: #1F2937;
+    --df-border-strong: #334155;
+    --df-text-primary: #F8FAFC;
+    --df-text-secondary: #CBD5E1;
+    --df-text-muted: #94A3B8;
+    --df-indigo: #6366F1;
+    --df-indigo-hover: #4F46E5;
+    --df-indigo-soft: rgba(99, 102, 241, 0.16);
+    --df-emerald: #10B981;
+    --df-emerald-hover: #059669;
+    --df-emerald-soft: rgba(16, 185, 129, 0.14);
+    --df-amber: #F59E0B;
+    --df-amber-soft: rgba(245, 158, 11, 0.14);
+    --df-danger: #F87171;
+    --df-danger-soft: rgba(239, 68, 68, 0.14);
+    --df-info: #38BDF8;
+    --df-info-soft: rgba(56, 189, 248, 0.14);
+    --df-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
+    --df-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@layer base {
+    html,
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background-color: var(--df-canvas);
+        color: var(--df-text-primary);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        letter-spacing: -0.02em;
+        color: var(--df-text-primary);
+    }
+}
+
+@layer components {
+    .df-num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Cards (.box) */
+    .box {
+        background-color: var(--df-surface);
+        border: 1px solid var(--df-border);
+        border-radius: 14px;
+        box-shadow: var(--df-shadow-card);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+        transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .box.df-kpi-card:hover {
+        box-shadow: var(--df-shadow-hover);
+        border-color: var(--df-border-strong);
+    }
+
+    .box-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--df-border);
+        background-color: var(--df-surface);
+    }
+
+    .box-title {
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--df-text-primary);
+        letter-spacing: -0.015em;
+        text-transform: none;
+    }
+
+    .box-body {
+        padding: 1.25rem;
+    }
+
+    /* Brand Logo Chip */
+    .df-logo-chip {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+    }
+
+    /* KPI Icon Chips */
+    .df-icon-chip {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .df-icon-chip-indigo {
+        background-color: var(--df-indigo-soft);
+        color: var(--df-indigo);
+    }
+
+    .df-icon-chip-emerald {
+        background-color: var(--df-emerald-soft);
+        color: var(--df-emerald);
+    }
+
+    .df-icon-chip-amber {
+        background-color: var(--df-amber-soft);
+        color: var(--df-amber);
+    }
+
+    .df-icon-chip-sky {
+        background-color: var(--df-info-soft);
+        color: var(--df-info);
+    }
+
+    /* Sidebar Navigation */
+    .df-nav-group-label {
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--df-text-muted);
+        padding: 0 0.75rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .df-nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: 10px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--df-text-secondary);
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .df-nav-link:hover {
+        background-color: var(--df-subtle);
+        color: var(--df-text-primary);
+    }
+
+    .df-nav-link.active {
+        background-color: var(--df-indigo-soft);
+        color: var(--df-indigo);
+        font-weight: 600;
+    }
+
+    /* Buttons */
+    .ti-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 0.8125rem;
+        line-height: 1.25;
+        padding: 0.55rem 0.95rem;
+        white-space: nowrap;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: all 0.15s ease;
+    }
+
+    .ti-btn-sm {
+        padding: 0.38rem 0.72rem;
+        font-size: 0.75rem;
+        border-radius: 8px;
+    }
+
+    .ti-btn-primary-full {
+        background-color: var(--df-indigo);
+        border-color: var(--df-indigo);
+        color: #FFFFFF;
+        box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+    }
+
+    .ti-btn-primary-full:hover {
+        background-color: var(--df-indigo-hover);
+        border-color: var(--df-indigo-hover);
+    }
+
+    .ti-btn-outline-primary,
+    .ti-btn-outline-secondary {
+        background-color: var(--df-surface);
+        border-color: var(--df-border);
+        color: var(--df-text-primary);
+    }
+
+    .ti-btn-outline-primary:hover,
+    .ti-btn-outline-secondary:hover {
+        background-color: var(--df-indigo-soft);
+        border-color: var(--df-indigo);
+        color: var(--df-indigo);
+    }
+
+    .ti-btn-primary {
+        background-color: var(--df-indigo-soft);
+        border-color: transparent;
+        color: var(--df-indigo);
+    }
+
+    .ti-btn-primary:hover {
+        background-color: var(--df-indigo);
+        color: #FFFFFF;
+    }
+
+    .ti-btn-success-full {
+        background-color: var(--df-emerald);
+        border-color: var(--df-emerald);
+        color: #FFFFFF;
+        box-shadow: 0 1px 2px rgba(5, 150, 105, 0.25);
+    }
+
+    .ti-btn-success-full:hover {
+        background-color: var(--df-emerald-hover);
+        border-color: var(--df-emerald-hover);
+    }
+
+    .ti-btn-light {
+        background-color: var(--df-subtle);
+        border-color: var(--df-border);
+        color: var(--df-text-secondary);
+    }
+
+    .ti-btn-light:hover {
+        background-color: var(--df-border);
+        color: var(--df-text-primary);
+    }
+
+    .ti-btn-danger {
+        background-color: var(--df-danger-soft);
+        border-color: rgba(220, 38, 38, 0.2);
+        color: var(--df-danger);
+    }
+
+    .ti-btn-danger:hover {
+        background-color: var(--df-danger);
+        color: #FFFFFF;
+    }
+
+    /* Tables */
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .ti-custom-table,
+    .table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid var(--df-border);
+        border-radius: 12px;
+        overflow: hidden;
+        text-align: left;
+    }
+
+    .ti-custom-table thead th,
+    .table thead th {
+        background-color: var(--df-subtle);
+        color: var(--df-text-muted);
+        font-size: 0.6875rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.65rem 0.75rem;
+        border-bottom: 1px solid var(--df-border);
+        white-space: nowrap;
+    }
+
+    .ti-custom-table tbody td,
+    .table tbody td {
+        padding: 0.72rem 0.75rem;
+        font-size: 0.82rem;
+        color: var(--df-text-primary);
+        border-bottom: 1px solid var(--df-border);
+        vertical-align: middle;
+    }
+
+    .ti-custom-table tbody tr:last-child td,
+    .table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .ti-custom-table tbody tr:hover td,
+    .table tbody tr:hover td {
+        background-color: rgba(241, 245, 249, 0.55);
+    }
+
+    html.dark .ti-custom-table tbody tr:hover td,
+    html.dark .table tbody tr:hover td {
+        background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    /* Semantic Status Pills */
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        border-radius: 999px;
+        padding: 0.26rem 0.65rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: 0.015em;
+        white-space: nowrap;
+    }
+
+    .df-pill-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background-color: currentColor;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .df-badge-success {
+        background-color: var(--df-emerald-soft);
+        color: var(--df-emerald);
+    }
+
+    .df-badge-primary {
+        background-color: var(--df-indigo-soft);
+        color: var(--df-indigo);
+    }
+
+    .df-badge-warning {
+        background-color: var(--df-amber-soft);
+        color: var(--df-amber);
+    }
+
+    .df-badge-info {
+        background-color: var(--df-info-soft);
+        color: var(--df-info);
+    }
+
+    .df-badge-danger {
+        background-color: var(--df-danger-soft);
+        color: var(--df-danger);
+    }
+
+    /* Form Controls */
+    .form-label {
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--df-text-secondary);
+        margin-bottom: 0.35rem;
+    }
+
+    .form-control {
+        display: block;
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--df-border);
+        background-color: var(--df-surface);
+        color: var(--df-text-primary);
+        font-size: 0.84rem;
+        line-height: 1.4;
+        padding: 0.5rem 0.8rem;
+        min-height: 2.5rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select.form-control {
+        appearance: none;
+        -webkit-appearance: none;
+        height: 2.5rem;
+        padding-right: 2.25rem;
+        background-position: right 0.65rem center;
+        background-repeat: no-repeat;
+        background-size: 1.15rem 1.15rem;
+    }
+
+    textarea.form-control {
+        height: auto;
+        min-height: 5rem;
+    }
+
+    .form-control:focus {
+        border-color: var(--df-indigo);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+        outline: none;
+    }
+
+    .form-control:disabled {
+        background-color: var(--df-subtle);
+        color: var(--df-text-muted);
+        cursor: not-allowed;
+    }
+
+    .form-check-input {
+        width: 1rem;
+        height: 1rem;
+        border-radius: 4px;
+        border: 1px solid var(--df-border-strong);
+        color: var(--df-indigo);
+    }
+
+    /* Progress Bar */
+    .df-progress-track {
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background-color: var(--df-subtle);
+        overflow: hidden;
+    }
+
+    .df-progress-bar {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #4F46E5 0%, #6366F1 100%);
+    }
+
+    /* Topbar Search & User Pill */
+    .df-search-wrap {
+        display: flex;
+        align-items: center;
+        background-color: var(--df-subtle);
+        border: 1px solid var(--df-border);
+        border-radius: 10px;
+        padding: 0.35rem 0.75rem;
+        gap: 0.5rem;
+        width: 240px;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .df-search-wrap:focus-within {
+        background-color: var(--df-surface);
+        border-color: var(--df-indigo);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .df-search-wrap input {
+        border: 0;
+        background: transparent;
+        outline: none;
+        box-shadow: none;
+        font-size: 0.8rem;
+        color: var(--df-text-primary);
+        width: 100%;
+        padding: 0;
+    }
+
+    .df-user-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.25rem 0.75rem 0.25rem 0.3rem;
+        border-radius: 999px;
+        background-color: var(--df-subtle);
+        border: 1px solid var(--df-border);
+        color: var(--df-text-primary);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .df-user-pill:hover {
+        border-color: var(--df-border-strong);
+    }
+
+    .df-avatar-initials {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #4F46E5 0%, #6366F1 100%);
+        color: #FFFFFF;
+        font-size: 0.7rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .df-tile-indigo {
+        background-color: var(--df-indigo-soft);
+        border: 1px solid rgba(79, 70, 229, 0.35);
+    }
+
+    .df-payment-card {
+        background-color: var(--df-surface);
+        border: 1px solid rgba(5, 150, 105, 0.45);
+    }
+}
+
+@media print {
+    .df-sidebar,
+    .df-topbar,
+    .df-footer,
+    .no-print {
+        display: none !important;
+    }
+
+    .df-main-shell {
+        padding-left: 0 !important;
+    }
+
+    .box {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+    }
+}
